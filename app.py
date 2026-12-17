@@ -317,47 +317,57 @@ st.markdown(
         }
         .stApp {
             background-color: #F8FAFC;
+            color: #0F172A;
         }
         .block-container {
             max-width: 1180px;
             padding-top: 1.5rem;
             padding-bottom: 3rem;
         }
+        h1, h2, h3, h4, h5, h6 {
+            color: #0B3B66;
+        }
+        [data-testid="stWidgetLabel"] label,
+        [data-testid="stWidgetLabel"] p,
+        [data-testid="stCaptionContainer"] p,
+        .stMarkdown p {
+            color: #0F172A;
+        }
         .of-header {
-            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+            background: linear-gradient(135deg, #0B3B66 0%, #0F172A 100%);
             color: #FFFFFF;
             padding: 20px 24px;
             border-radius: 12px;
             margin-bottom: 18px;
-            border-left: 5px solid #38BDF8;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+            border-left: 5px solid #1E9E3E;
+            box-shadow: 0 4px 14px rgba(11, 59, 102, 0.16);
         }
         .of-header h1 {
             margin: 0;
             font-size: 1.65rem;
             font-weight: 700;
             letter-spacing: -0.01em;
-            color: #FFFFFF;
+            color: #FFFFFF !important;
         }
         .of-header p {
             margin: 4px 0 0 0;
             font-size: 0.92rem;
-            color: #CBD5E1;
+            color: #E2E8F0 !important;
         }
         .of-kpi {
             background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-top: 3px solid #0F172A;
+            border: 1px solid #CBD5E1;
+            border-top: 3px solid #0B3B66;
             border-radius: 10px;
             padding: 14px 16px;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
             margin-bottom: 10px;
         }
         .of-kpi.slate {
             border-top-color: #475569;
         }
         .of-kpi.accent {
-            border-top-color: #0284C7;
+            border-top-color: #1E9E3E;
         }
         .of-kpi.alert {
             border-top-color: #B45309;
@@ -383,38 +393,119 @@ st.markdown(
         }
         div[data-testid="stVerticalBlockBorderWrapper"] {
             background: #FFFFFF;
-            border: 1px solid #E2E8F0;
+            border: 1px solid #CBD5E1;
             border-radius: 10px;
             padding: 14px 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
         }
-        .stButton > button[kind="primary"] {
-            background-color: #0F172A;
-            color: #FFFFFF;
-            border: 1px solid #0F172A;
+        div[data-baseweb="input"] > div,
+        div[data-baseweb="textarea"] > div,
+        div[data-baseweb="select"] > div {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+            border: 1px solid #94A3B8 !important;
+            border-radius: 8px !important;
+        }
+        div[data-baseweb="input"] input,
+        div[data-baseweb="textarea"] textarea,
+        div[data-baseweb="select"] span,
+        div[data-baseweb="select"] div {
+            color: #0F172A !important;
+            -webkit-text-fill-color: #0F172A !important;
+        }
+        div[data-baseweb="input"] input::placeholder,
+        div[data-baseweb="textarea"] textarea::placeholder {
+            color: #64748B !important;
+            -webkit-text-fill-color: #64748B !important;
+            opacity: 1 !important;
+        }
+        ul[data-baseweb="menu"],
+        div[data-baseweb="popover"] > div {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+            border: 1px solid #CBD5E1 !important;
+        }
+        ul[data-baseweb="menu"] li {
+            color: #0F172A !important;
+        }
+        .stButton > button[kind="primary"],
+        div[data-testid="stDownloadButton"] > button[kind="primary"] {
+            background-color: #1E9E3E !important;
+            color: #FFFFFF !important;
+            border: 1px solid #1E9E3E !important;
             border-radius: 8px;
             font-weight: 600;
         }
-        .stButton > button[kind="primary"]:hover {
-            background-color: #1E293B;
-            border-color: #1E293B;
+        .stButton > button[kind="primary"] p,
+        div[data-testid="stDownloadButton"] > button[kind="primary"] p {
+            color: #FFFFFF !important;
+        }
+        .stButton > button[kind="primary"]:hover,
+        div[data-testid="stDownloadButton"] > button[kind="primary"]:hover {
+            background-color: #15803D !important;
+            border-color: #15803D !important;
+        }
+        .stButton > button[kind="secondary"],
+        div[data-testid="stDownloadButton"] > button[kind="secondary"] {
+            background-color: #0B3B66 !important;
+            color: #FFFFFF !important;
+            border: 1px solid #0B3B66 !important;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        .stButton > button[kind="secondary"] p,
+        div[data-testid="stDownloadButton"] > button[kind="secondary"] p {
+            color: #FFFFFF !important;
+        }
+        .stButton > button[kind="secondary"]:hover,
+        div[data-testid="stDownloadButton"] > button[kind="secondary"]:hover {
+            background-color: #082D4F !important;
+            border-color: #082D4F !important;
+        }
+        div[data-testid="stAlert"] {
+            background-color: #E0F2FE !important;
+            color: #0C4A6E !important;
+            border: 1px solid #7DD3FC !important;
+            border-radius: 8px !important;
+        }
+        div[data-testid="stAlert"] p,
+        div[data-testid="stAlert"] span {
+            color: #0C4A6E !important;
+        }
+        details[data-testid="stExpander"],
+        div[data-testid="stExpander"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid #CBD5E1 !important;
+            border-radius: 8px !important;
+            color: #0F172A !important;
+        }
+        div[data-testid="stExpander"] summary p {
+            color: #0B3B66 !important;
+            font-weight: 600;
         }
         .stTabs [data-baseweb="tab-list"] {
             gap: 6px;
-            border-bottom: 2px solid #E2E8F0;
+            border-bottom: 2px solid #CBD5E1;
         }
         .stTabs [data-baseweb="tab"] {
             background-color: #FFFFFF;
-            color: #475569;
+            color: #0B3B66;
             border-radius: 8px 8px 0 0;
             padding: 10px 16px;
             font-weight: 600;
-            border: 1px solid #E2E8F0;
+            border: 1px solid #CBD5E1;
             border-bottom: none;
         }
+        .stTabs [data-baseweb="tab"] p {
+            color: #0B3B66;
+        }
         .stTabs [aria-selected="true"] {
-            background-color: #0F172A !important;
+            background-color: #0B3B66 !important;
             color: #FFFFFF !important;
-            border-color: #0F172A !important;
+            border-color: #0B3B66 !important;
+        }
+        .stTabs [aria-selected="true"] p {
+            color: #FFFFFF !important;
         }
     </style>
     """,
@@ -1267,6 +1358,7 @@ def _render_tab_faltantes() -> None:
                 data=exportar_pendientes_csv(df_falt),
                 file_name="faltantes_pendientes_proveedor.csv",
                 mime="text/csv",
+                type="secondary",
                 use_container_width=True,
                 key="falt_dl_pendientes",
             )
@@ -1276,6 +1368,7 @@ def _render_tab_faltantes() -> None:
                 data=exportar_subidos_csv(df_falt),
                 file_name="faltantes_subidos_tienda.csv",
                 mime="text/csv",
+                type="primary",
                 use_container_width=True,
                 key="falt_dl_subidos",
             )
