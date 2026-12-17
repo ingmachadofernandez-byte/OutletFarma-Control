@@ -259,6 +259,17 @@ import pandas as pd
 import streamlit as st
 
 from core.db import init_db
+from core.faltantes import (
+    CATEGORIAS_FALTANTES,
+    ESTADOS_FALTANTES,
+    actualizar_faltante,
+    asegurar_csv_faltantes,
+    cargar_faltantes,
+    exportar_pendientes_csv,
+    exportar_subidos_csv,
+    registrar_faltantes_lote,
+    subir_faltante_a_inventario,
+)
 from core.importar_excel import (
     DEFAULT_EXCEL_FILENAME,
     importar_productos_desde_excel,
@@ -1191,6 +1202,163 @@ def _render_tab_reposicion() -> None:
             st.link_button("Enviar Pedido de Reposición por WhatsApp", url=url_rep, type="primary", use_container_width=True)
 
 
+def _render_tab_faltantes() -> None:
+    asegurar_csv_faltantes()
+    st.subheader("Faltantes y Requisiciones")
+
+    with st.container(border=True):
+        st.markdown("##### Pegado rápido desde WhatsApp")
+        texto_wa = st.text_area(
+            "Pegar listado del cliente (tal cual llega por WhatsApp)",
+            height=180,
+            placeholder=(
+                "Productos que no se encuentran:\n"
+                "- Guantes de nitrilo talla M x 100\n"
+                "• Lidocaína 2% con epinefrina\n"
+                "1. Gasas estériles 7.5x7.5"
+            ),
+            key="falt_txt_wa",
+        )
+        c_cli, c_cat = st.columns([1.2, 1])
+        with c_cli:
+            cliente_in = st.text_input(
+                "Cliente / Consultorio",
+                placeholder="Ej: Consultorio Odontológico Sonrisa",
+                key="falt_cli",
+            )
+        with c_cat:
+            idx_odonto = CATEGORIAS_FALTANTES.index("Consultorios Odontológicos")
+            cat_def = st.selectbox(
+                "Categoría por defecto",
+                CATEGORIAS_FALTANTES,
+                index=idx_odonto,
+                key="falt_cat_def",
+            )
+
+        if st.button("Registrar faltantes", type="primary", key="falt_btn_registrar"):
+            res = registrar_faltantes_lote(texto_wa, cliente=cliente_in, categoria=cat_def)
+            if res["total_detectados"] == 0:
+                st.warning("No se detectaron productos válidos en el texto pegado.")
+            else:
+                if res["agregados"]:
+                    st.success(f"Se registraron {len(res['agregados'])} faltante(s) nuevos en 'Pendiente de cotizar'.")
+                if res["omitidos"]:
+                    st.warning(
+                        f"Omitidos por ya existir en 'Pendiente de cotizar' ({len(res['omitidos'])}): "
+                        + ", ".join(res["omitidos"])
+                    )
+                if res["agregados"]:
+                    st.rerun()
+
+    df_falt = cargar_faltantes()
+
+    with st.container(border=True):
+        st.markdown("##### Listado y Exportación")
+        c_fil, c_dl1, c_dl2 = st.columns([1.2, 1, 1], vertical_alignment="bottom")
+        with c_fil:
+            filtro_estado = st.selectbox(
+                "Filtrar por estado",
+                ["Todos"] + ESTADOS_FALTANTES,
+                key="falt_filtro_estado",
+            )
+        with c_dl1:
+            st.download_button(
+                "Descargar Pendientes CSV",
+                data=exportar_pendientes_csv(df_falt),
+                file_name="faltantes_pendientes_proveedor.csv",
+                mime="text/csv",
+                use_container_width=True,
+                key="falt_dl_pendientes",
+            )
+        with c_dl2:
+            st.download_button(
+                "Descargar Subidos CSV",
+                data=exportar_subidos_csv(df_falt),
+                file_name="faltantes_subidos_tienda.csv",
+                mime="text/csv",
+                use_container_width=True,
+                key="falt_dl_subidos",
+            )
+
+        df_vista = df_falt if filtro_estado == "Todos" else df_falt[df_falt["estado"] == filtro_estado]
+        if df_vista.empty:
+            st.info("No hay faltantes registrados para el filtro seleccionado.")
+        else:
+            st.dataframe(df_vista, use_container_width=True, hide_index=True)
+
+    df_pend = df_falt[df_falt["estado"] != "Subido"]
+    if not df_pend.empty:
+        with st.container(border=True):
+            st.markdown("##### Gestión de Ítems Pendientes y Subida al Inventario")
+            for _, row in df_pend.iterrows():
+                row_id = int(row["id"])
+                titulo = f"#{row_id} · {row['producto']} — {row['estado']}"
+                if row["cliente"]:
+                    titulo += f" ({row['cliente']})"
+                with st.expander(titulo, expanded=False):
+                    g1, g2, g3, g4 = st.columns([1.2, 1.4, 0.7, 0.9], vertical_alignment="bottom")
+                    estados_pend = ["Pendiente de cotizar", "En gestión con proveedor"]
+                    idx_est = estados_pend.index(row["estado"]) if row["estado"] in estados_pend else 0
+                    with g1:
+                        est_sel = st.selectbox("Estado", estados_pend, index=idx_est, key=f"falt_est_{row_id}")
+                    with g2:
+                        nota_in = st.text_input("Proveedor / Nota", value=row["proveedor_nota"], key=f"falt_nota_{row_id}")
+                    with g3:
+                        cant_in = st.text_input("Cantidad", value=row["cantidad"] or "1", key=f"falt_cant_{row_id}")
+                    with g4:
+                        if st.button("Guardar gestión", use_container_width=True, key=f"falt_save_{row_id}"):
+                            ok, msg = actualizar_faltante(row_id, est_sel, proveedor_nota=nota_in, cantidad=cant_in)
+                            if ok:
+                                st.success(msg)
+                                st.rerun()
+                            else:
+                                st.error(msg)
+
+                    st.markdown("---")
+                    st.caption("Cuando se consiga el producto, confirma los datos para subirlo al inventario activo:")
+                    s1, s2, s3, s4, s5 = st.columns([1.6, 1.2, 0.9, 0.8, 1.0], vertical_alignment="bottom")
+                    with s1:
+                        nom_fin = st.text_input("Nombre final", value=row["producto"], key=f"falt_nom_{row_id}")
+                    with s2:
+                        idx_cat = (
+                            CATEGORIAS_FALTANTES.index(row["categoria"])
+                            if row["categoria"] in CATEGORIAS_FALTANTES
+                            else CATEGORIAS_FALTANTES.index("Consultorios Odontológicos")
+                        )
+                        cat_fin = st.selectbox("Categoría", CATEGORIAS_FALTANTES, index=idx_cat, key=f"falt_cat_{row_id}")
+                    with s3:
+                        costo_fin = st.number_input(
+                            "Precio 1 (costo)",
+                            min_value=0.0,
+                            value=float(row["precio_costo"] or 0.0),
+                            step=100.0,
+                            key=f"falt_costo_{row_id}",
+                        )
+                    with s4:
+                        exist_fin = st.number_input(
+                            "Existencias",
+                            min_value=0,
+                            value=int(row["existencias"] or 1) if int(row["existencias"] or 0) > 0 else 1,
+                            step=1,
+                            key=f"falt_exist_{row_id}",
+                        )
+                    with s5:
+                        if st.button("Subir al inventario", type="primary", use_container_width=True, key=f"falt_subir_{row_id}"):
+                            ok, msg = subir_faltante_a_inventario(
+                                item_id=row_id,
+                                nombre_final=nom_fin,
+                                categoria=cat_fin,
+                                precio_costo=float(costo_fin),
+                                existencias=int(exist_fin),
+                                proveedor_nota=nota_in,
+                            )
+                            if ok:
+                                st.success(msg)
+                                st.rerun()
+                            else:
+                                st.error(msg)
+
+
 def main() -> None:
     init_db()
 
@@ -1204,13 +1372,14 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
         "Resumen & Ganancias",
         "Inventario & Carga Excel",
         "Ventas & Confirmación WhatsApp",
         "Precios, Ofertas & Clientes",
         "Reposición Distribuidor",
         "Compras y Facturas",
+        "Faltantes y Requisiciones",
     ])
 
     with tab1:
@@ -1228,6 +1397,8 @@ def main() -> None:
 
     with tab6:
         _render_tab_compras_facturas()
+    with tab7:
+        _render_tab_faltantes()
 if __name__ == "__main__":
     main()
 
